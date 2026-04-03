@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate TikTok Coins Blueprint</title>
+    <style>
+        :root { --tt-red: #FE2C55; --tt-blue: #25F4EE; --gold: #facd31; }
+        body { font-family: -apple-system, sans-serif; margin: 0; background: #fff; color: #161823; }
+        .container { padding: 16px; max-width: 400px; margin: auto; }
+        
+        /* Balance Header */
+        .header { text-align: center; padding: 20px 0; border-bottom: 1px solid #f1f1f2; }
+        .coin-icon { width: 24px; height: 24px; vertical-align: middle; }
+        .balance { font-size: 32px; font-weight: 800; margin-left: 8px; }
+        
+        /* Send Action */
+        .action-bar { display: flex; gap: 10px; margin: 20px 0; }
+        .btn-send { flex: 1; background: var(--tt-red); color: white; border: none; padding: 12px; border-radius: 4px; font-weight: 600; cursor: pointer; }
+
+        /* Exchange Section */
+        .exchange-box { background: #f8f8f8; padding: 16px; border-radius: 8px; margin-bottom: 20px; cursor: pointer; }
+        .exchange-title { font-size: 14px; font-weight: 600; display: block; }
+        .exchange-sub { font-size: 12px; color: #8a8b91; }
+
+        /* Pricing Grid (From Image 2) */
+        .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+        .grid-item { border: 1px solid #f1f1f2; padding: 12px 4px; border-radius: 8px; text-align: center; cursor: pointer; transition: 0.2s; }
+        .grid-item:hover { border-color: var(--tt-red); background: #fff1f5; }
+        .grid-coins { display: block; font-weight: 600; font-size: 14px; }
+        .grid-price { display: block; font-size: 12px; color: #8a8b91; margin-top: 4px; }
+
+        /* Modals */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); align-items: center; justify-content: center; z-index: 100; }
+        .modal-content { background: white; padding: 24px; border-radius: 12px; width: 85%; max-width: 320px; }
+        input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        
+        /* Receipt Style */
+        .receipt-row { display: flex; justify-content: space-between; margin: 10px 0; font-size: 13px; border-bottom: 1px solid #f8f8f8; padding-bottom: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div style="color: #8a8b91; font-size: 14px; margin-bottom: 8px;">Coins Balance</div>
+        <img src="https://cdn-icons-png.flaticon.com/512/1490/1490900.png" class="coin-icon">
+        <span class="balance" id="mainBalance">31,722</span>
+    </div>
+
+    <div class="action-bar">
+        <button class="btn-send" onclick="showModal('sendModal')">Send to User</button>
+    </div>
+
+    <div class="exchange-box" onclick="runExchange()">
+        <span class="exchange-title">Exchange: Get Coins without service fees</span>
+        <span class="exchange-sub" id="revText">From Gift Revenue: $47.69 (4111 coins)</span>
+    </div>
+
+    <div class="grid">
+        <div class="grid-item"><span class="grid-coins">30</span><span class="grid-price">GHS 4.1</span></div>
+        <div class="grid-item"><span class="grid-coins">350</span><span class="grid-price">GHS 47.85</span></div>
+        <div class="grid-item"><span class="grid-coins">700</span><span class="grid-price">GHS 95.65</span></div>
+        <div class="grid-item"><span class="grid-coins">1,400</span><span class="grid-price">GHS 191.25</span></div>
+        <div class="grid-item"><span class="grid-coins">3,500</span><span class="grid-price">GHS 478.05</span></div>
+        <div class="grid-item" style="background: #f8f8f8;"><span class="grid-coins">Custom</span><span class="grid-price">Any amount</span></div>
+    </div>
+</div>
+
+<div id="sendModal" class="modal">
+    <div class="modal-content">
+        <h3 style="margin-top:0">Send Coins</h3>
+        <label style="font-size: 12px;">Recipient Name</label>
+        <input type="text" id="targetName" placeholder="@username">
+        <label style="font-size: 12px;">Amount to Send</label>
+        <input type="number" id="sendAmt" placeholder="0">
+        <button class="btn-send" style="width:100%" onclick="processTransaction()">Confirm Send</button>
+        <button onclick="hideModal('sendModal')" style="width:100%; background:none; border:none; margin-top:10px; color:#8a8b91;">Cancel</button>
+    </div>
+</div>
+
+<div id="receiptModal" class="modal">
+    <div class="modal-content">
+        <div style="text-align:center; color: #22c55e; font-size: 40px;">✓</div>
+        <h3 style="text-align:center; margin: 10px 0;">Transaction Verified</h3>
+        <div class="receipt-row"><span>To:</span> <b id="rTo"></b></div>
+        <div class="receipt-row"><span>Amount:</span> <b id="rAmt"></b> coins</div>
+        <div class="receipt-row"><span>Date/Time:</span> <b id="rTime"></b></div>
+        <div class="receipt-row"><span>Status:</span> <b style="color:green">Success</b></div>
+        <button class="btn-send" style="width:100%; margin-top:15px; background:#161823" onclick="hideModal('receiptModal')">Close Receipt</button>
+    </div>
+</div>
+
+<script>
+    let state = { coins: 31722, revenue: 47.69 };
+
+    function showModal(id) { document.getElementById(id).style.display = 'flex'; }
+    function hideModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    function runExchange() {
+        if(state.revenue > 0) {
+            state.coins += 4111;
+            state.revenue = 0;
+            document.getElementById('mainBalance').innerText = state.coins.toLocaleString();
+            document.getElementById('revText').innerText = "Revenue Exchanged: $0.00";
+            alert("Exchanged $47.69 for 4,111 coins!");
+        }
+    }
+
+    function processTransaction() {
+        const name = document.getElementById('targetName').value;
+        const amt = parseInt(document.getElementById('sendAmt').value);
+
+        if(!name || !amt || amt <= 0) return alert("Fill all details");
+        if(amt > state.coins) return alert("Insufficient Balance!");
+
+        // Deduct
+        state.coins -= amt;
+        document.getElementById('mainBalance').innerText = state.coins.toLocaleString();
+
+        // Details for Receipt
+        const now = new Date();
+        document.getElementById('rTo').innerText = "@" + name;
+        document.getElementById('rAmt').innerText = amt.toLocaleString();
+        document.getElementById('rTime').innerText = now.toLocaleString();
+
+        hideModal('sendModal');
+        showModal('receiptModal');
+    }
+</script>
+
+</body>
+</html>
